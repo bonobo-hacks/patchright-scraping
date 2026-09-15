@@ -1,4 +1,4 @@
-# Patchright capture
+# Patchright Scraping
 
 Patchright-based tool for capturing a site's JS bundles, inline scripts, and page HTML — a faster alternative to manually "Save As" per page.
 
@@ -39,7 +39,7 @@ captured-scripts/
                                         # file per page (not per snapshot) — see below
 ```
 
-Hashes are short (6 hex chars) and placed at the end of the filename, right before the extension.
+6 hex character hashes are placed at the end of the filename, right before the extension, to prevent conflicts.
 
 | What                | Where                                            | Notes                                                           |
 | ------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
@@ -47,15 +47,12 @@ Hashes are short (6 hex chars) and placed at the end of the filename, right befo
 | Source maps         | `captured-scripts/*.js.map`                      | Only saved if referenced in a bundle                            |
 | Raw server HTML     | `captured-scripts/pages/raw_*.html`              | Pre-JS, as sent by the server                                   |
 | Rendered DOM HTML   | `captured-scripts/pages/dom_*.html`              | Post-JS, re-snapshotted periodically to catch SPA route changes |
-| Inline scripts      | `captured-scripts/pages/<path>_<hash>_inline.js` | One file per page — see below                                   |
+| Inline scripts      | `captured-scripts/pages/<path>_<hash>_inline.js` | One file per page                                               |
 | Full manifest       | `captured-scripts/manifest_playwright.json`      | One entry per saved file                                        |
 
-### Inline scripts (one file per page)
+### Inline scripts 
 
-Inline scripts are keyed by page URL, not by snapshot. Every raw HTML response and every DOM
-snapshot for a given page is scanned for inline `<script>` blocks, and any block whose content
-hasn't already been seen _for that page_ is appended to a single `<path>_<hash>_inline.js` file.
-Each entry is header-commented with which snapshot it was first seen in and when:
+Inline scripts are keyed by page URL. Every raw HTML response and every DOM snapshot for a given page is scanned for inline `<script>` blocks, and any block whose content hasn't already been seen _for that page_ is appended to a single `<path>_<hash>_inline.js` file. Each entry is header-commented with which snapshot it was first seen in and when:
 
 ```js
 // ============================================================
@@ -66,22 +63,9 @@ Each entry is header-commented with which snapshot it was first seen in and when
 
 <script content>
 ```
-
-This means:
-
-- Reloading the page, or the periodic DOM re-snapshot during manual interaction, won't create a
-  new inline-script file or duplicate an already-captured block — it just adds anything new to
-  the existing file for that page.
-- You get a single, readable "here's everything inline on this page" file instead of dozens of
-  near-identical `_inline0.js`, `_inline1.js` fragments scattered across snapshots.
-
 ### Deduping HTML snapshots
 
-Raw and DOM HTML snapshots are deduped by content hash: an exact reload (byte-identical HTML)
-is skipped rather than saved again. Note this is content-based, not URL-based — if a page has
-dynamic bits (CSRF tokens, ad slots, timestamps) a reload can still produce a slightly different
-hash and get saved as a new snapshot. Inline-script dedup (above) is unaffected by this, since
-it dedupes each script individually rather than the whole page.
+Raw and DOM HTML snapshots are deduped by content hash: an exact reload (byte-identical HTML) is skipped rather than saved again. Note this is content-based, not URL-based — if a page has dynamic bits (CSRF tokens, ad slots, timestamps) a reload can still produce a slightly different hash and get saved as a new snapshot. Inline-script dedup (above) is unaffected by this, since it dedupes each script individually rather than the whole page.
 
 ## Known limitation
 
@@ -91,3 +75,5 @@ Code executed via `eval()` or `new Function()` (rather than a `<script>` tag) wo
 
 1. **Manual + Automated Scraping** - mostly automated scraping, with manual inputs for features that require authentication.
 2. Resolve known limitation.
+3. Improve source map capture.
+4. Improve HTML deduping.
